@@ -1,49 +1,27 @@
 package input
 
 import (
-	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/zalgonoise/apbrc/processor/modifiers"
 )
 
 func TestNewSprintLockModifier(t *testing.T) {
-	lf := "\n"
-	if runtime.GOOS == "windows" {
-		lf = "\r\n"
-	}
-
 	for _, testcase := range []struct {
 		name         string
 		alwaysSprint bool
-
-		wants modifiers.Attribute
+		want         string
 	}{
-		{
-			name:         "Success/LockSprint",
-			alwaysSprint: true,
-			wants: modifiers.KeyValue[string]{
-				Key:    sprintLockKey,
-				Data:   alwaysSprintValue,
-				Format: bindingsModifierFormat + lf,
-			},
-		},
-		{
-			name:         "Success/Defaults",
-			alwaysSprint: false,
-			wants: modifiers.KeyValue[string]{
-				Key:    sprintLockKey,
-				Data:   defaultSprintValue,
-				Format: bindingsModifierFormat + lf,
-			},
-		},
+		{"SprintLock", true, `+Bindings=(Name="Sprint",Command="InputStopSprinting | OnRelease InputSprinting")`},
+		{"Defaults", false, `+Bindings=(Name="Sprint",Command="InputSprinting | OnRelease InputStopSprinting")`},
 	} {
 		t.Run(testcase.name, func(t *testing.T) {
 			mod := SprintLock(testcase.alwaysSprint)
 
-			require.Equal(t, testcase.wants, mod)
+			ok, match := mod.Match(t.Context(), []byte(`+Bindings=(Name="Sprint",Command="old")`))
+			require.True(t, ok)
+			data, _ := mod.Value(t.Context(), match)
+			require.Equal(t, testcase.want, string(data))
 		})
 	}
 }

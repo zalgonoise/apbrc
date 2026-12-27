@@ -1,18 +1,6 @@
 package input
 
-import (
-	"runtime"
-	"strings"
-
-	"github.com/zalgonoise/apbrc/processor/modifiers"
-)
-
-const (
-	sprintLockKey          = `+Bindings=(Name="Sprint"`
-	defaultSprintValue     = "InputSprinting | OnRelease InputStopSprinting"
-	alwaysSprintValue      = "InputStopSprinting | OnRelease InputSprinting"
-	bindingsModifierFormat = "%s,Command=%q)"
-)
+import "github.com/zalgonoise/apbrc/processor/modifiers"
 
 // SprintLock creates a new input sprint Modifier, which will change the
 // sprinting behavior.
@@ -20,23 +8,16 @@ const (
 // Setting `alwaysSprint` to true inverts the behavior of the Sprint key, so you hold it to stop sprinting, and sets to
 // always sprint when released. Setting `alwaysSprint` to false applies the default configuration.
 func SprintLock(alwaysSprint bool) modifiers.Attribute {
-	sb := &strings.Builder{}
-	sb.WriteString(bindingsModifierFormat)
+	return BindingModifier{
+		Mode: Enabled,
+		Name: "Sprint",
+		Update: func(b *Binding) {
+			if alwaysSprint {
+				b.SetCommand("InputStopSprinting", "OnRelease InputSprinting")
+				return
+			}
 
-	if runtime.GOOS == "windows" {
-		sb.WriteByte('\r')
+			b.SetCommand("InputSprinting", "OnRelease InputStopSprinting")
+		},
 	}
-	sb.WriteByte('\n')
-
-	attr := modifiers.KeyValue[string]{
-		Key:    sprintLockKey,
-		Data:   defaultSprintValue,
-		Format: sb.String(),
-	}
-
-	if alwaysSprint {
-		attr.Data = alwaysSprintValue
-	}
-
-	return attr
 }

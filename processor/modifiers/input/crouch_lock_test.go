@@ -1,49 +1,27 @@
 package input
 
 import (
-	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/zalgonoise/apbrc/processor/modifiers"
 )
 
 func TestNewCrouchLockModifier(t *testing.T) {
-	lf := "\n"
-	if runtime.GOOS == "windows" {
-		lf = "\r\n"
-	}
-
 	for _, testcase := range []struct {
 		name       string
 		holdCrouch bool
-
-		wants modifiers.Attribute
+		want       string
 	}{
-		{
-			name:       "Success/HoldCrouch",
-			holdCrouch: true,
-			wants: modifiers.KeyValue[string]{
-				Key:    crouchLockKey,
-				Data:   holdCrouchValue,
-				Format: bindingsModifierFormat + lf,
-			},
-		},
-		{
-			name:       "Success/Defaults",
-			holdCrouch: false,
-			wants: modifiers.KeyValue[string]{
-				Key:    crouchLockKey,
-				Data:   defaultCrouchValue,
-				Format: bindingsModifierFormat + lf,
-			},
-		},
+		{"CrouchLock", true, `+Bindings=(Name="Duck",Command="Button m_bDuckButton | InputToggleDuck | OnRelease InputToggleDuck")`},
+		{"Defaults", false, `+Bindings=(Name="Duck",Command="Button m_bDuckButton | InputToggleDuck")`},
 	} {
 		t.Run(testcase.name, func(t *testing.T) {
 			mod := CrouchLock(testcase.holdCrouch)
 
-			require.Equal(t, testcase.wants, mod)
+			ok, match := mod.Match(t.Context(), []byte(`+Bindings=(Name="Duck",Command="old")`))
+			require.True(t, ok)
+			data, _ := mod.Value(t.Context(), match)
+			require.Equal(t, testcase.want, string(data))
 		})
 	}
 }
